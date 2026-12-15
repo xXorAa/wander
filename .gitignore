@@ -1,4 +1,5 @@
 *.o
 Wander
-Wander.zip
-Wander.img
+*.zip
+*.img
+*.win
