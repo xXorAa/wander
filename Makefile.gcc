@@ -1,0 +1,33 @@
+# Build with: make -f Makefile.gcc
+TOOLCHAIN ?= $(HOME)/Documents/qdos-gcc/16.2.0
+CC = $(TOOLCHAIN)/bin/qdos-gcc
+QLZIP = $(TOOLCHAIN)/bin/qlzip
+QXLTOOL = $(TOOLCHAIN)/bin/qxltool
+CFLAGS ?= -std=gnu89 -O2
+
+SOURCES = wand1.c wand2.c wandglb.c wandsys.c qdos.c
+OBJECTS = $(SOURCES:.c=.o)
+
+.PHONY: all clean deploy
+all: Wander
+
+Wander: $(OBJECTS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ -Wl,--start-group $(OBJECTS) $(LDLIBS) -lc -Wl,--end-group
+
+%.o: %.c wanddef.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
+
+qdos.o: qdos.c
+
+clean:
+	rm -f $(OBJECTS) Wander
+
+deploy: Wander
+	$(QLZIP) -Q2 Wander.zip Wander
+	curl -O https://sinclairql.net/djw/pe/ptrgen206.zip
+	unzip ptrgen206.zip ptr.gen
+	curl -O https://sinclairql.net/djw/tk/sigext30mod.zip
+	unzip sigext30mod.zip sigext30.rext
+	$(QLZIP) Wander.zip BOOT sigext30.rext ptr.gen *.misc *.wrld
+	$(QXLTOOL) -w -c 'unzip Wander.zip' Wander.win 8 Wander
+	-rm sigext30.rext sigext30mod.zip ptrgen206.zip ptr.gen
